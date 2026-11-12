@@ -131,7 +131,6 @@ printSection('Environment')
 const envKeys = [
   'NODE_ENV',
   'DATABASE_URL',
-  'DATABASE_AUTH_TOKEN',
   'NEYNAR_API_KEY',
   'SESSION_SECRET',
   'UPSTASH_REDIS_REST_URL',

@@ -65,7 +65,7 @@ async function handlePOST(request: NextRequest) {
     const nextPinned = Boolean(isPinned)
     if (nextPinned && !existing?.isTabPinned) {
       const countRows = await db
-        .select({ count: sql<number>`count(*)` })
+        .select({ count: sql<number>`count(*)`.mapWith(Number) })
         .from(userChannels)
         .where(
           and(

@@ -1,5 +1,5 @@
 import type { Config, Context, Handler } from '@netlify/functions'
-import { createClient } from '@libsql/client/http'
+import { Client } from 'pg'
 import crypto from 'crypto'
 import { buildAlertFingerprint, maybeSendDiscordAlert } from '../../src/lib/ops/alerts'
 
@@ -31,7 +31,6 @@ function resolveSiteUrl(ctx: Context): string {
 
 export const handler: Handler = async (_event, context) => {
   const dbUrl = process.env.DATABASE_URL
-  const dbAuthToken = process.env.DATABASE_AUTH_TOKEN
   const discordWebhookUrl = process.env.DISCORD_WEBHOOK_URL
   const nodeEnv = process.env.NODE_ENV || 'development'
 
@@ -48,37 +47,40 @@ export const handler: Handler = async (_event, context) => {
     }
   }
 
-  const client = createClient({
-    url: dbUrl,
-    authToken: dbAuthToken,
-  })
+  const client = new Client({ connectionString: dbUrl, connectionTimeoutMillis: 5000 })
 
   const runId = createRunId()
   const startedAt = new Date()
 
   const completeRun = async (success: boolean, errorMessage: string | null) => {
     try {
-      await client.execute({
-        sql: `
+      await client.query(`
           UPDATE cron_runs
-          SET success = ?, finished_at = ?, error_message = ?
-          WHERE id = ?
-        `,
-        args: [success ? 1 : 0, Math.floor(Date.now() / 1000), errorMessage, runId],
-      })
+          SET success = $1, finished_at = $2, error_message = $3
+          WHERE id = $4
+        `, [success, new Date(), errorMessage, runId])
     } catch (error) {
       console.error('[Cron Watchdog] Failed to update cron run:', error)
     }
   }
 
   try {
-    await client.execute({
-      sql: `
+    await client.connect()
+  } catch (error) {
+    console.error('[Cron Watchdog] Failed to connect:', error)
+    await client.end()
+    return {
+      statusCode: 500,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ success: false, error: 'watchdog_failed' }),
+    }
+  }
+
+  try {
+    await client.query(`
         INSERT INTO cron_runs (id, job_name, started_at, success, source, created_at)
-        VALUES (?, ?, ?, ?, ?, ?)
-      `,
-      args: [runId, 'watchdog', Math.floor(startedAt.getTime() / 1000), 0, 'watchdog-check', Math.floor(startedAt.getTime() / 1000)],
-    })
+        VALUES ($1, $2, $3, $4, $5, $6)
+      `, [runId, 'watchdog', startedAt, false, 'watchdog-check', startedAt])
   } catch (error) {
     console.error('[Cron Watchdog] Failed to insert cron run:', error)
   }
@@ -88,42 +90,36 @@ export const handler: Handler = async (_event, context) => {
     const heartbeatCutoff = now - heartbeatMinutes * 60
     const overdueCutoff = now - overdueMinutes * 60
 
-    const lastSuccessResult = await client.execute(`
+    const lastSuccessResult = await client.query<{ finished_at: Date | null }>(`
       SELECT finished_at
       FROM cron_runs
-      WHERE job_name = 'publish_due_casts' AND success = 1
-      ORDER BY finished_at DESC
+      WHERE job_name = 'publish_due_casts' AND success = true
+      ORDER BY finished_at DESC NULLS LAST
       LIMIT 1
     `)
 
-    const lastSuccessFinishedAt = lastSuccessResult.rows?.[0]?.finished_at
-      ? Number(lastSuccessResult.rows[0].finished_at)
+    const lastSuccessFinishedAt = lastSuccessResult.rows[0]?.finished_at
+      ? Math.floor(lastSuccessResult.rows[0].finished_at.getTime() / 1000)
       : null
 
-    const overdueCountResult = await client.execute({
-      sql: `
+    const overdueCountResult = await client.query(`
         SELECT COUNT(*) AS total
         FROM scheduled_casts
-        WHERE status IN ('scheduled', 'retrying') AND scheduled_at <= ?
-      `,
-      args: [overdueCutoff],
-    })
+        WHERE status IN ('scheduled', 'retrying') AND scheduled_at <= $1
+      `, [new Date(overdueCutoff * 1000)])
 
     const overdueCount = Number(overdueCountResult.rows?.[0]?.total ?? 0)
 
-    const overdueRowsResult = await client.execute({
-      sql: `
+    const overdueRowsResult = await client.query<{ id: string; scheduled_at: Date }>(`
         SELECT id, scheduled_at
         FROM scheduled_casts
-        WHERE status IN ('scheduled', 'retrying') AND scheduled_at <= ?
+        WHERE status IN ('scheduled', 'retrying') AND scheduled_at <= $1
         ORDER BY scheduled_at ASC
         LIMIT 10
-      `,
-      args: [overdueCutoff],
-    })
+      `, [new Date(overdueCutoff * 1000)])
 
     const overdueRows = overdueRowsResult.rows || []
-    const oldestOverdueAt = overdueRows.length > 0 ? Number(overdueRows[0]?.scheduled_at || now) : null
+    const oldestOverdueAt = overdueRows.length > 0 ? Math.floor(overdueRows[0].scheduled_at.getTime() / 1000) : null
     const maxOverdueMinutes = oldestOverdueAt ? Math.max(0, Math.floor((now - oldestOverdueAt) / 60)) : 0
 
     const issues: string[] = []
@@ -229,7 +225,7 @@ export const handler: Handler = async (_event, context) => {
       }),
     }
   } finally {
-    await client.close()
+    await client.end()
   }
 }
 

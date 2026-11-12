@@ -1,5 +1,5 @@
 import { db, scheduledCasts, castMedia } from '@/lib/db'
-import { eq, lte, and, asc, or } from 'drizzle-orm'
+import { eq, lte, and, sql, or } from 'drizzle-orm'
 import { publishCast } from '@/lib/farcaster'
 import { publisherLogger, createTimer } from '@/lib/logger'
 import { retryExternalApi, withCircuitBreaker } from '@/lib/retry'
@@ -185,7 +185,7 @@ export async function publishDueCasts(
     with: {
       account: true,
     },
-    orderBy: [asc(scheduledCasts.threadId), asc(scheduledCasts.threadOrder)],
+    orderBy: [sql`${scheduledCasts.threadId} asc nulls first`, sql`${scheduledCasts.threadOrder} asc nulls first`],
     ...(maxCasts ? { limit: maxCasts } : {}),
   })
 

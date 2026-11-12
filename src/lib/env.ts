@@ -24,7 +24,6 @@ const envSchema = z
     LIVEPEER_API_KEY: z.string().optional(),
     FARCASTER_DEVELOPER_MNEMONIC: z.string().optional(),
     DATABASE_URL: z.string().optional(),
-    DATABASE_AUTH_TOKEN: z.string().optional(),
     UPSTASH_REDIS_REST_URL: z.string().optional(),
     UPSTASH_REDIS_REST_TOKEN: z.string().optional(),
     CRON_SECRET: z.string().optional(),

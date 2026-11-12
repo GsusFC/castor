@@ -1,4 +1,4 @@
-import type { Client } from '@libsql/client/http'
+import type { Client } from 'pg'
 import crypto from 'crypto'
 
 export type AlertSeverity = 'info' | 'warning' | 'critical'
@@ -45,15 +45,15 @@ async function isOnCooldown(
   fingerprint: string,
   cooldownMinutes: number
 ): Promise<boolean> {
-  const res = await client.execute({
-    sql: 'SELECT last_sent_at FROM ops_alerts WHERE fingerprint = ? LIMIT 1',
-    args: [fingerprint],
-  })
+  const res = await client.query<{ last_sent_at: Date }>(
+    'SELECT last_sent_at FROM ops_alerts WHERE fingerprint = $1 LIMIT 1',
+    [fingerprint],
+  )
 
   const row = res.rows?.[0]
   if (!row?.last_sent_at) return false
 
-  const lastSentAt = Number(row.last_sent_at)
+  const lastSentAt = Math.floor(row.last_sent_at.getTime() / 1000)
   if (!Number.isFinite(lastSentAt)) return false
 
   const cooldownSeconds = Math.max(0, cooldownMinutes) * 60
@@ -61,19 +61,16 @@ async function isOnCooldown(
 }
 
 async function saveAlertState(client: Client, fingerprint: string, payload: string): Promise<void> {
-  const now = nowUnixSeconds()
-  await client.execute({
-    sql: `
+  const now = new Date()
+  await client.query(`
       INSERT INTO ops_alerts (fingerprint, last_sent_at, last_payload, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?)
+      VALUES ($1, $2, $3, $4, $5)
       ON CONFLICT(fingerprint)
       DO UPDATE SET
         last_sent_at = excluded.last_sent_at,
         last_payload = excluded.last_payload,
         updated_at = excluded.updated_at
-    `,
-    args: [fingerprint, now, payload, now, now],
-  })
+    `, [fingerprint, now, payload, now, now])
 }
 
 function buildDiscordPayload(alert: DiscordAlertInput): string {

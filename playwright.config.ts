@@ -32,9 +32,13 @@ export default defineConfig({
   ],
 
   webServer: {
-    command: 'PORT=3002 DATABASE_URL=file:.e2e.db SESSION_SECRET=castor-dev-secret-key-min-32-chars! pnpm dev',
+    command: 'npm run dev -- --port 3002',
+    env: {
+      DATABASE_URL: process.env.PLAYWRIGHT_E2E_DB_URL ?? '',
+      SESSION_SECRET: 'castor-dev-secret-key-min-32-chars!',
+    },
     url: 'http://localhost:3002',
-    reuseExistingServer: !process.env.CI,
+    reuseExistingServer: false,
     timeout: 120 * 1000,
   },
 })

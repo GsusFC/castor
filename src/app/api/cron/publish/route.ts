@@ -111,7 +111,7 @@ export async function GET(request: NextRequest) {
     const lockResult = await withLock(
       CRON_LOCK_KEY,
       async () => {
-        // Timeout de 10s para la query inicial de Turso
+        // Timeout de 10s para la consulta inicial de la base de datos
         // Si la DB no responde, el cron falla rápido en lugar de colgarse
         const DB_QUERY_TIMEOUT_MS = 10_000
         const publishPromise = publishDueCasts({
@@ -121,7 +121,7 @@ export async function GET(request: NextRequest) {
         })
         const timeoutPromise = new Promise<never>((_, reject) =>
           setTimeout(
-            () => reject(new Error('Initial Turso query timed out after 10s')),
+            () => reject(new Error('Initial database query timed out after 10s')),
             DB_QUERY_TIMEOUT_MS
           )
         )

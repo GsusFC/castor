@@ -1,10 +1,10 @@
-import { sqliteTable, text, integer, index } from 'drizzle-orm/sqlite-core'
+import { pgTable, text, integer, boolean, timestamp, index, uniqueIndex } from 'drizzle-orm/pg-core'
 import { relations } from 'drizzle-orm'
 
 /**
  * Usuarios de la aplicación (login con Farcaster)
  */
-export const users = sqliteTable(
+export const users = pgTable(
   'users',
   {
     id: text('id').primaryKey(),
@@ -15,10 +15,10 @@ export const users = sqliteTable(
     role: text('role', { enum: ['admin', 'member'] })
       .notNull()
       .default('admin'), // Por ahora todos son admin
-    createdAt: integer('created_at', { mode: 'timestamp' })
+    createdAt: timestamp('created_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
-    updatedAt: integer('updated_at', { mode: 'timestamp' })
+    updatedAt: timestamp('updated_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
   },
@@ -30,7 +30,7 @@ export const users = sqliteTable(
 /**
  * Cuentas de Farcaster conectadas al estudio
  */
-export const accounts = sqliteTable(
+export const accounts = pgTable(
   'accounts',
   {
     id: text('id').primaryKey(),
@@ -48,15 +48,15 @@ export const accounts = sqliteTable(
     voiceMode: text('voice_mode', { enum: ['auto', 'brand', 'personal'] })
       .notNull()
       .default('auto'),
-    isPremium: integer('is_premium', { mode: 'boolean' })
+    isPremium: boolean('is_premium')
       .notNull()
       .default(false),
     // Ownership
     ownerId: text('owner_id').references(() => users.id, { onDelete: 'set null' }),
-    createdAt: integer('created_at', { mode: 'timestamp' })
+    createdAt: timestamp('created_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
-    updatedAt: integer('updated_at', { mode: 'timestamp' })
+    updatedAt: timestamp('updated_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
   },
@@ -70,7 +70,7 @@ export const accounts = sqliteTable(
 /**
  * Casts programados
  */
-export const scheduledCasts = sqliteTable(
+export const scheduledCasts = pgTable(
   'scheduled_casts',
   {
     id: text('id').primaryKey(),
@@ -78,8 +78,8 @@ export const scheduledCasts = sqliteTable(
       .notNull()
       .references(() => accounts.id, { onDelete: 'cascade' }),
     content: text('content').notNull(),
-    scheduledAt: integer('scheduled_at', { mode: 'timestamp' }).notNull(),
-    publishedAt: integer('published_at', { mode: 'timestamp' }),
+    scheduledAt: timestamp('scheduled_at', { withTimezone: true, precision: 3 }).notNull(),
+    publishedAt: timestamp('published_at', { withTimezone: true, precision: 3 }),
     status: text('status', { enum: ['draft', 'scheduled', 'publishing', 'published', 'failed', 'retrying'] })
       .notNull()
       .default('draft'),
@@ -95,10 +95,10 @@ export const scheduledCasts = sqliteTable(
     threadOrder: integer('thread_order'),
     // Quién programó el cast
     createdById: text('created_by_id').references(() => users.id, { onDelete: 'set null' }),
-    createdAt: integer('created_at', { mode: 'timestamp' })
+    createdAt: timestamp('created_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
-    updatedAt: integer('updated_at', { mode: 'timestamp' })
+    updatedAt: timestamp('updated_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
   },
@@ -114,7 +114,7 @@ export const scheduledCasts = sqliteTable(
 /**
  * Media adjunta a los casts
  */
-export const castMedia = sqliteTable(
+export const castMedia = pgTable(
   'cast_media',
   {
     id: text('id').primaryKey(),
@@ -138,7 +138,7 @@ export const castMedia = sqliteTable(
     // Dimensiones del video (para aspect ratio correcto)
     width: integer('width'),
     height: integer('height'),
-    createdAt: integer('created_at', { mode: 'timestamp' })
+    createdAt: timestamp('created_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
   },
@@ -151,7 +151,7 @@ export const castMedia = sqliteTable(
 /**
  * Templates de casts reutilizables
  */
-export const templates = sqliteTable(
+export const templates = pgTable(
   'templates',
   {
     id: text('id').primaryKey(),
@@ -161,10 +161,10 @@ export const templates = sqliteTable(
     name: text('name').notNull(),
     content: text('content').notNull(),
     channelId: text('channel_id'), // Canal por defecto
-    createdAt: integer('created_at', { mode: 'timestamp' })
+    createdAt: timestamp('created_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
-    updatedAt: integer('updated_at', { mode: 'timestamp' })
+    updatedAt: timestamp('updated_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
   },
@@ -176,7 +176,7 @@ export const templates = sqliteTable(
 /**
  * Threads (agrupación de casts)
  */
-export const threads = sqliteTable(
+export const threads = pgTable(
   'threads',
   {
     id: text('id').primaryKey(),
@@ -187,13 +187,13 @@ export const threads = sqliteTable(
     status: text('status', { enum: ['draft', 'scheduled', 'publishing', 'published', 'failed'] })
       .notNull()
       .default('draft'),
-    scheduledAt: integer('scheduled_at', { mode: 'timestamp' }),
-    publishedAt: integer('published_at', { mode: 'timestamp' }),
+    scheduledAt: timestamp('scheduled_at', { withTimezone: true, precision: 3 }),
+    publishedAt: timestamp('published_at', { withTimezone: true, precision: 3 }),
     errorMessage: text('error_message'),
-    createdAt: integer('created_at', { mode: 'timestamp' })
+    createdAt: timestamp('created_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
-    updatedAt: integer('updated_at', { mode: 'timestamp' })
+    updatedAt: timestamp('updated_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
   },
@@ -259,7 +259,7 @@ export const templatesRelations = relations(templates, ({ one }) => ({
 /**
  * Analytics de casts publicados
  */
-export const castAnalytics = sqliteTable(
+export const castAnalytics = pgTable(
   'cast_analytics',
   {
     id: text('id').primaryKey(),
@@ -274,11 +274,11 @@ export const castAnalytics = sqliteTable(
     recasts: integer('recasts').notNull().default(0),
     replies: integer('replies').notNull().default(0),
     // Timestamps
-    publishedAt: integer('published_at', { mode: 'timestamp' }).notNull(),
-    lastUpdatedAt: integer('last_updated_at', { mode: 'timestamp' })
+    publishedAt: timestamp('published_at', { withTimezone: true, precision: 3 }).notNull(),
+    lastUpdatedAt: timestamp('last_updated_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
-    createdAt: integer('created_at', { mode: 'timestamp' })
+    createdAt: timestamp('created_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
   },
@@ -299,7 +299,7 @@ export const castAnalyticsRelations = relations(castAnalytics, ({ one }) => ({
 /**
  * Perfiles de estilo de escritura (para IA personalizada)
  */
-export const userStyleProfiles = sqliteTable(
+export const userStyleProfiles = pgTable(
   'user_style_profiles',
   {
     id: text('id').primaryKey(),
@@ -324,13 +324,13 @@ export const userStyleProfiles = sqliteTable(
     sampleCasts: text('sample_casts'), // JSON array de ejemplos
     engagementInsights: text('engagement_insights'), // JSON object for storing topic engagement scores
     // Timestamps
-    analyzedAt: integer('analyzed_at', { mode: 'timestamp' })
+    analyzedAt: timestamp('analyzed_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
-    createdAt: integer('created_at', { mode: 'timestamp' })
+    createdAt: timestamp('created_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
-    updatedAt: integer('updated_at', { mode: 'timestamp' })
+    updatedAt: timestamp('updated_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
   },
@@ -350,7 +350,7 @@ export const userStyleProfilesRelations = relations(userStyleProfiles, ({ one })
 /**
  * Tracks casts that were generated by the AI assistant to analyze their performance.
  */
-export const aiGeneratedCasts = sqliteTable(
+export const aiGeneratedCasts = pgTable(
   'ai_generated_casts',
   {
     id: text('id').primaryKey(),
@@ -361,10 +361,10 @@ export const aiGeneratedCasts = sqliteTable(
     status: text('status', { enum: ['pending_analysis', 'analyzed', 'error'] })
       .notNull()
       .default('pending_analysis'),
-    createdAt: integer('created_at', { mode: 'timestamp' })
+    createdAt: timestamp('created_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
-    analyzedAt: integer('analyzed_at', { mode: 'timestamp' }),
+    analyzedAt: timestamp('analyzed_at', { withTimezone: true, precision: 3 }),
   },
   (table) => ({
     userIdx: index('ai_casts_user_idx').on(table.userId),
@@ -383,7 +383,7 @@ export const aiGeneratedCastsRelations = relations(aiGeneratedCasts, ({ one }) =
 /**
  * Miembros de cuentas compartidas
  */
-export const accountMembers = sqliteTable(
+export const accountMembers = pgTable(
   'account_members',
   {
     id: text('id').primaryKey(),
@@ -396,12 +396,12 @@ export const accountMembers = sqliteTable(
     role: text('role', { enum: ['owner', 'admin', 'member'] })
       .notNull()
       .default('member'),
-    canEditContext: integer('can_edit_context', { mode: 'boolean' })
+    canEditContext: boolean('can_edit_context')
       .notNull()
       .default(false),
     invitedById: text('invited_by_id')
       .references(() => users.id, { onDelete: 'set null' }),
-    joinedAt: integer('joined_at', { mode: 'timestamp' })
+    joinedAt: timestamp('joined_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
   },
@@ -429,7 +429,7 @@ export const accountMembersRelations = relations(accountMembers, ({ one }) => ({
 /**
  * Knowledge Base por cuenta (contexto para IA)
  */
-export const accountKnowledgeBase = sqliteTable(
+export const accountKnowledgeBase = pgTable(
   'account_knowledge_base',
   {
     id: text('id').primaryKey(),
@@ -452,12 +452,12 @@ export const accountKnowledgeBase = sqliteTable(
     // Notas internas
     internalNotes: text('internal_notes'), // JSON array
     // Timestamps
-    updatedAt: integer('updated_at', { mode: 'timestamp' })
+    updatedAt: timestamp('updated_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
     updatedById: text('updated_by_id')
       .references(() => users.id, { onDelete: 'set null' }),
-    createdAt: integer('created_at', { mode: 'timestamp' })
+    createdAt: timestamp('created_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
   },
@@ -480,7 +480,7 @@ export const accountKnowledgeBaseRelations = relations(accountKnowledgeBase, ({ 
 /**
  * Documentos del Knowledge Base
  */
-export const accountDocuments = sqliteTable(
+export const accountDocuments = pgTable(
   'account_documents',
   {
     id: text('id').primaryKey(),
@@ -495,10 +495,10 @@ export const accountDocuments = sqliteTable(
     sourceUrl: text('source_url'),
     addedById: text('added_by_id')
       .references(() => users.id, { onDelete: 'set null' }),
-    addedAt: integer('added_at', { mode: 'timestamp' })
+    addedAt: timestamp('added_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
-    updatedAt: integer('updated_at', { mode: 'timestamp' })
+    updatedAt: timestamp('updated_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
   },
@@ -521,7 +521,7 @@ export const accountDocumentsRelations = relations(accountDocuments, ({ one }) =
 /**
  * Integración Typefully por usuario
  */
-export const typefullyConnections = sqliteTable(
+export const typefullyConnections = pgTable(
   'typefully_connections',
   {
     id: text('id').primaryKey(),
@@ -534,11 +534,11 @@ export const typefullyConnections = sqliteTable(
     typefullyUserId: integer('typefully_user_id'),
     typefullyUserName: text('typefully_user_name'),
     typefullyUserEmail: text('typefully_user_email'),
-    lastValidatedAt: integer('last_validated_at', { mode: 'timestamp' }),
-    createdAt: integer('created_at', { mode: 'timestamp' })
+    lastValidatedAt: timestamp('last_validated_at', { withTimezone: true, precision: 3 }),
+    createdAt: timestamp('created_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
-    updatedAt: integer('updated_at', { mode: 'timestamp' })
+    updatedAt: timestamp('updated_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
   },
@@ -557,7 +557,7 @@ export const typefullyConnectionsRelations = relations(typefullyConnections, ({ 
 /**
  * Social sets de Typefully sincronizados y vinculables a cuentas Castor
  */
-export const typefullySocialSets = sqliteTable(
+export const typefullySocialSets = pgTable(
   'typefully_social_sets',
   {
     id: text('id').primaryKey(),
@@ -571,13 +571,13 @@ export const typefullySocialSets = sqliteTable(
     teamId: text('team_id'),
     teamName: text('team_name'),
     linkedAccountId: text('linked_account_id').references(() => accounts.id, { onDelete: 'set null' }),
-    lastSyncedAt: integer('last_synced_at', { mode: 'timestamp' })
+    lastSyncedAt: timestamp('last_synced_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
-    createdAt: integer('created_at', { mode: 'timestamp' })
+    createdAt: timestamp('created_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
-    updatedAt: integer('updated_at', { mode: 'timestamp' })
+    updatedAt: timestamp('updated_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
   },
@@ -585,7 +585,7 @@ export const typefullySocialSets = sqliteTable(
     connectionIdx: index('typefully_social_sets_connection_idx').on(table.connectionId),
     socialSetIdx: index('typefully_social_sets_social_set_idx').on(table.socialSetId),
     linkedAccountIdx: index('typefully_social_sets_linked_account_idx').on(table.linkedAccountId),
-    connectionSocialSetUnique: index('typefully_social_sets_connection_social_set_unique').on(
+    connectionSocialSetUnique: uniqueIndex('typefully_social_sets_connection_social_set_unique').on(
       table.connectionId,
       table.socialSetId
     ),
@@ -606,7 +606,7 @@ export const typefullySocialSetsRelations = relations(typefullySocialSets, ({ on
 /**
  * Canales del usuario (favoritos y recientes)
  */
-export const userChannels = sqliteTable(
+export const userChannels = pgTable(
   'user_channels',
   {
     id: text('id').primaryKey(),
@@ -616,26 +616,26 @@ export const userChannels = sqliteTable(
     channelId: text('channel_id').notNull(),
     channelName: text('channel_name').notNull(),
     channelImageUrl: text('channel_image_url'),
-    isFavorite: integer('is_favorite', { mode: 'boolean' })
+    isFavorite: boolean('is_favorite')
       .notNull()
       .default(false),
-    isTabPinned: integer('is_tab_pinned', { mode: 'boolean' })
+    isTabPinned: boolean('is_tab_pinned')
       .notNull()
       .default(false),
     pinnedOrder: integer('pinned_order').notNull().default(0),
     useCount: integer('use_count').notNull().default(0),
-    lastUsedAt: integer('last_used_at', { mode: 'timestamp' }),
-    createdAt: integer('created_at', { mode: 'timestamp' })
+    lastUsedAt: timestamp('last_used_at', { withTimezone: true, precision: 3 }),
+    createdAt: timestamp('created_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
-    updatedAt: integer('updated_at', { mode: 'timestamp' })
+    updatedAt: timestamp('updated_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
   },
   (table) => ({
     userIdx: index('user_channels_user_idx').on(table.userId),
     channelIdx: index('user_channels_channel_idx').on(table.channelId),
-    userChannelUnique: index('user_channels_unique').on(table.userId, table.channelId),
+    userChannelUnique: uniqueIndex('user_channels_unique').on(table.userId, table.channelId),
   })
 )
 
@@ -649,14 +649,14 @@ export const userChannelsRelations = relations(userChannels, ({ one }) => ({
 /**
  * Auditoría de ejecuciones de cron jobs operativos
  */
-export const cronRuns = sqliteTable(
+export const cronRuns = pgTable(
   'cron_runs',
   {
     id: text('id').primaryKey(),
     jobName: text('job_name', { enum: ['publish_due_casts', 'watchdog'] }).notNull(),
-    startedAt: integer('started_at', { mode: 'timestamp' }).notNull(),
-    finishedAt: integer('finished_at', { mode: 'timestamp' }),
-    success: integer('success', { mode: 'boolean' }).notNull().default(false),
+    startedAt: timestamp('started_at', { withTimezone: true, precision: 3 }).notNull(),
+    finishedAt: timestamp('finished_at', { withTimezone: true, precision: 3 }),
+    success: boolean('success').notNull().default(false),
     published: integer('published'),
     failed: integer('failed'),
     retrying: integer('retrying'),
@@ -664,7 +664,7 @@ export const cronRuns = sqliteTable(
     processed: integer('processed'),
     errorMessage: text('error_message'),
     source: text('source', { enum: ['netlify-scheduled', 'manual', 'watchdog-check'] }).notNull(),
-    createdAt: integer('created_at', { mode: 'timestamp' })
+    createdAt: timestamp('created_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
   },
@@ -672,22 +672,23 @@ export const cronRuns = sqliteTable(
     jobNameIdx: index('cron_runs_job_name_idx').on(table.jobName),
     successIdx: index('cron_runs_success_idx').on(table.success),
     startedAtIdx: index('cron_runs_started_at_idx').on(table.startedAt),
+    latestSuccessIdx: index('cron_runs_latest_success_idx').on(table.jobName, table.success, table.finishedAt.desc().nullsLast()),
   })
 )
 
 /**
  * Cooldown de alertas operativas para evitar spam
  */
-export const opsAlerts = sqliteTable(
+export const opsAlerts = pgTable(
   'ops_alerts',
   {
     fingerprint: text('fingerprint').primaryKey(),
-    lastSentAt: integer('last_sent_at', { mode: 'timestamp' }).notNull(),
+    lastSentAt: timestamp('last_sent_at', { withTimezone: true, precision: 3 }).notNull(),
     lastPayload: text('last_payload').notNull(),
-    createdAt: integer('created_at', { mode: 'timestamp' })
+    createdAt: timestamp('created_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
-    updatedAt: integer('updated_at', { mode: 'timestamp' })
+    updatedAt: timestamp('updated_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
   },
@@ -731,7 +732,7 @@ export type NewOpsAlert = typeof opsAlerts.$inferInsert
 /**
  * Cache de insights de analytics por cuenta
  */
-export const analyticsInsightsCache = sqliteTable(
+export const analyticsInsightsCache = pgTable(
   'analytics_insights_cache',
   {
     id: text('id').primaryKey(),
@@ -740,8 +741,8 @@ export const analyticsInsightsCache = sqliteTable(
       .references(() => accounts.id, { onDelete: 'cascade' }),
     insights: text('insights').notNull(), // JSON stringified
     stats: text('stats').notNull(), // JSON stringified
-    generatedAt: integer('generated_at', { mode: 'timestamp' }).notNull(),
-    expiresAt: integer('expires_at', { mode: 'timestamp' }).notNull(),
+    generatedAt: timestamp('generated_at', { withTimezone: true, precision: 3 }).notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true, precision: 3 }).notNull(),
   },
   (table) => ({
     accountIdx: index('analytics_insights_cache_account_idx').on(table.accountId),
@@ -754,7 +755,7 @@ export type NewAnalyticsInsightsCache = typeof analyticsInsightsCache.$inferInse
 /**
  * Notificaciones de usuarios
  */
-export const notifications = sqliteTable(
+export const notifications = pgTable(
   'notifications',
   {
     id: text('id').primaryKey(),
@@ -768,8 +769,8 @@ export const notifications = sqliteTable(
     actorDisplayName: text('actor_display_name'),
     actorPfpUrl: text('actor_pfp_url'),
     content: text('content'),
-    read: integer('read', { mode: 'boolean' }).notNull().default(false),
-    createdAt: integer('created_at', { mode: 'timestamp' })
+    read: boolean('read').notNull().default(false),
+    createdAt: timestamp('created_at', { withTimezone: true, precision: 3 })
       .notNull()
       .$defaultFn(() => new Date()),
   },

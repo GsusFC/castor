@@ -1,6 +1,6 @@
 import { db, accounts as accountsTable, accountMembers, accountKnowledgeBase } from '@/lib/db'
 import { templates, scheduledCasts } from '@/lib/db/schema'
-import { and, eq, exists, or, inArray, gte, lte, desc, asc } from 'drizzle-orm'
+import { and, eq, exists, or, inArray, gte, lte, desc, asc, sql } from 'drizzle-orm'
 import { getSession } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import { StudioV2Client } from './StudioV2Client'
@@ -121,7 +121,7 @@ export default async function StudioV2Page() {
             eq(scheduledCasts.status, 'published')
           ),
           limit: 60,
-          orderBy: [desc(scheduledCasts.publishedAt)],
+          orderBy: [sql`${scheduledCasts.publishedAt} desc nulls last`],
           with: {
             account: true,
             media: true,

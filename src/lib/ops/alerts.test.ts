@@ -8,7 +8,7 @@ describe('ops alerts', () => {
 
   it('returns missing-webhook when webhook URL is not configured', async () => {
     const client = {
-      execute: vi.fn(),
+      query: vi.fn(),
     } as any
 
     const result = await maybeSendDiscordAlert({
@@ -25,19 +25,19 @@ describe('ops alerts', () => {
 
     expect(result.sent).toBe(false)
     expect(result.reason).toBe('missing-webhook')
-    expect(client.execute).not.toHaveBeenCalled()
+    expect(client.query).not.toHaveBeenCalled()
   })
 
   it('skips send while fingerprint is on cooldown', async () => {
-    const now = Math.floor(Date.now() / 1000)
-    const execute = vi
+    const now = new Date()
+    const query = vi
       .fn()
       .mockResolvedValueOnce({ rows: [{ last_sent_at: now }] })
 
     const fetchSpy = vi.spyOn(globalThis, 'fetch' as any)
 
     const result = await maybeSendDiscordAlert({
-      client: { execute } as any,
+      client: { query } as any,
       webhookUrl: 'https://discord.example/webhook',
       cooldownMinutes: 30,
       fingerprint: buildAlertFingerprint(['watchdog', 'x']),
@@ -54,7 +54,7 @@ describe('ops alerts', () => {
   })
 
   it('sends webhook and persists alert state', async () => {
-    const execute = vi
+    const query = vi
       .fn()
       .mockResolvedValueOnce({ rows: [] })
       .mockResolvedValueOnce({ rows: [] })
@@ -62,7 +62,7 @@ describe('ops alerts', () => {
     vi.spyOn(globalThis, 'fetch' as any).mockResolvedValue({ ok: true, status: 204 } as any)
 
     const result = await maybeSendDiscordAlert({
-      client: { execute } as any,
+      client: { query } as any,
       webhookUrl: 'https://discord.example/webhook',
       cooldownMinutes: 30,
       fingerprint: buildAlertFingerprint(['watchdog', 'healthy']),
@@ -75,6 +75,6 @@ describe('ops alerts', () => {
     })
 
     expect(result.sent).toBe(true)
-    expect(execute).toHaveBeenCalledTimes(2)
+    expect(query).toHaveBeenCalledTimes(2)
   })
 })

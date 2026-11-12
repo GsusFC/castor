@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getSession } from '@/lib/auth'
 import { db, userChannels } from '@/lib/db'
-import { eq, and, desc } from 'drizzle-orm'
+import { eq, and, desc, sql } from 'drizzle-orm'
 import { nanoid } from 'nanoid'
 import { getClientIP, withRateLimit } from '@/lib/rate-limit'
 
@@ -15,7 +15,7 @@ async function handleGET(request: NextRequest) {
 
     const channels = await db.query.userChannels.findMany({
       where: eq(userChannels.userId, session.userId),
-      orderBy: [desc(userChannels.isFavorite), desc(userChannels.lastUsedAt)],
+      orderBy: [desc(userChannels.isFavorite), sql`${userChannels.lastUsedAt} desc nulls last`],
     })
 
     const favorites = channels.filter(c => c.isFavorite)

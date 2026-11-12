@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { db, scheduledCasts, accounts, accountMembers } from '@/lib/db'
-import { and, eq, desc, asc, or, inArray } from 'drizzle-orm'
+import { and, eq, sql, or, inArray } from 'drizzle-orm'
 import { getSession } from '@/lib/auth'
 
  type PublicAccount = {
@@ -96,6 +96,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ casts: [] })
     }
 
+    const sortColumn = validOrderBy === 'publishedAt' ? scheduledCasts.publishedAt : scheduledCasts.scheduledAt
     const casts = await db.query.scheduledCasts.findMany({
       where: and(
         inArray(scheduledCasts.accountId, accountId ? [accountId] : accessibleAccountIds),
@@ -115,8 +116,8 @@ export async function GET(request: NextRequest) {
       },
       orderBy: [
         validSort === 'asc'
-          ? asc(validOrderBy === 'publishedAt' ? scheduledCasts.publishedAt : scheduledCasts.scheduledAt)
-          : desc(validOrderBy === 'publishedAt' ? scheduledCasts.publishedAt : scheduledCasts.scheduledAt),
+          ? sql`${sortColumn} asc nulls first`
+          : sql`${sortColumn} desc nulls last`,
       ],
       limit: hasPagination ? paginatedLimit + 1 : undefined,
       offset: hasPagination ? offset : undefined,

@@ -1,11 +1,13 @@
+import { loadEnvConfig } from '@next/env'
 import { defineConfig } from 'drizzle-kit'
+
+loadEnvConfig(process.cwd())
 
 export default defineConfig({
   schema: './src/lib/db/schema.ts',
-  out: './drizzle',
-  dialect: 'sqlite',
+  out: './drizzle-postgres',
+  dialect: 'postgresql',
   dbCredentials: {
-    url: process.env.DRIZZLE_DB_URL ?? 'file:local.db',
-    ...(process.env.DATABASE_AUTH_TOKEN && { authToken: process.env.DATABASE_AUTH_TOKEN }),
+    url: process.env.DRIZZLE_DB_URL ?? process.env.DATABASE_URL ?? 'postgresql://localhost:5432/castor',
   },
 })
